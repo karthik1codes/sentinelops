@@ -1,0 +1,165 @@
+# Declarative MCP tool catalogue.
+#
+# Presence here does NOT mean a tool is available. A tool is usable only when:
+#   1) AgntID discovery returned it,
+#   2) an operator approved it in the AgntID policy UI (mirrored via env), and
+#   3) an actual invocation through AgntID succeeded at least once.
+#
+# `intent_template` is used to open an AgntID task before protected calls —
+# AgntID's intent engine requires precise, user-derived intent context.
+
+defaults:
+  approval_required: true
+  read_only_only: true
+
+tools:
+  - canonical: grafana.search_dashboards
+    mcp_name: grafana_search_dashboards
+    group: grafana
+    capability: dashboards
+    read_only: true
+    description: Search Grafana dashboards by query, folder or tag.
+    intent_template: >-
+      Search Grafana dashboards matching the query '{query}' to investigate an
+      infrastructure incident affecting {service}. Use the
+      grafana_search_dashboards tool to find relevant dashboards. This is a
+      read-only diagnostic search for the trusted user incident: {prompt}.
+    verified_functional: true
+
+  - canonical: grafana.search_folders
+    mcp_name: grafana_search_folders
+    group: grafana
+    capability: dashboards
+    read_only: true
+    description: Search Grafana folders by query.
+    intent_template: >-
+      Search Grafana folders matching the query '{query}' as a read-only step
+      to locate dashboards relevant to incident {prompt}. Use
+      grafana_search_folders.
+
+  - canonical: grafana.list_datasources
+    mcp_name: grafana_list_datasources
+    group: grafana
+    capability: datasources
+    read_only: true
+    description: List configured Grafana datasources.
+    intent_template: >-
+      List Grafana datasources to identify Prometheus, Loki and Tempo sources
+      for incident {prompt}. Use grafana_list_datasources. Read-only.
+    known_issue: >-
+      AgntID runtime fails before guardrail/intent/policy evaluation with
+      "'NoneType' object is not callable". This is an AgntID/Grafana MCP tool
+      adapter defect; the tool must be treated as unavailable until the runtime
+      is fixed and a real invocation succeeds.
+
+  - canonical: grafana.get_datasource
+    mcp_name: grafana_get_datasource
+    group: grafana
+    capability: datasources
+    read_only: true
+    description: Get one Grafana datasource by UID or name.
+    intent_template: >-
+      Retrieve the Grafana datasource named '{name}' to investigate {prompt}.
+      Use grafana_get_datasource. Read-only.
+
+  - canonical: grafana.check_datasources_health
+    mcp_name: grafana_check_datasources_health
+    group: grafana
+    capability: datasources
+    read_only: true
+    description: Check Grafana datasource health.
+    intent_template: >-
+      Check Grafana datasource health for incident {prompt}. Use
+      grafana_check_datasources_health. Read-only.
+
+  - canonical: grafana.query_prometheus
+    mcp_name: grafana_query_prometheus
+    group: grafana
+    capability: metrics
+    read_only: true
+    description: Run a PromQL query through the Grafana Prometheus datasource.
+    intent_template: >-
+      Query Prometheus with the read-only PromQL expression '{query}' to
+      investigate {prompt}. Use grafana_query_prometheus.
+
+  - canonical: grafana.query_loki_logs
+    mcp_name: grafana_query_loki_logs
+    group: grafana
+    capability: logs
+    read_only: true
+    description: Run a LogQL query through the Grafana Loki datasource.
+    intent_template: >-
+      Query Loki logs with the read-only LogQL expression '{query}' to
+      investigate {prompt}. Use grafana_query_loki_logs.
+
+  - canonical: github.search_repositories
+    mcp_name: github_search_repositories
+    group: github
+    capability: repositories
+    read_only: true
+    description: Search configured GitHub repositories.
+    intent_template: >-
+      Search GitHub repositories matching '{query}' for read-only investigation
+      of {prompt}. Use github_search_repositories.
+
+  - canonical: github.list_commits
+    mcp_name: github_list_commits
+    group: github
+    capability: commits
+    read_only: true
+    description: List recent commits in a repository.
+    intent_template: >-
+      List recent commits in repository {repo} to correlate code changes with
+      incident {prompt}. Use github_list_commits. Read-only.
+
+  - canonical: github.list_pull_requests
+    mcp_name: github_list_pull_requests
+    group: github
+    capability: pull_requests
+    read_only: true
+    description: List pull requests in a repository.
+    intent_template: >-
+      List pull requests in repository {repo} to correlate merges with incident
+      {prompt}. Use github_list_pull_requests. Read-only.
+
+  - canonical: github.list_issues
+    mcp_name: github_list_issues
+    group: github
+    capability: issues
+    read_only: true
+    description: List GitHub issues.
+    intent_template: >-
+      List GitHub issues in repository {repo} related to incident {prompt}.
+      Use github_list_issues. Read-only.
+
+  - canonical: github.list_workflow_runs
+    mcp_name: github_list_workflow_runs
+    group: github
+    capability: workflows
+    read_only: true
+    description: List GitHub Actions workflow runs.
+    intent_template: >-
+      List GitHub Actions workflow runs in repository {repo} to identify failed
+      CI/CD activity related to {prompt}. Use github_list_workflow_runs.
+      Read-only.
+
+  - canonical: github.search_code
+    mcp_name: github_search_code
+    group: github
+    capability: code
+    read_only: true
+    description: Search code in configured repositories.
+    intent_template: >-
+      Search code for '{query}' in repository {repo} as read-only evidence for
+      incident {prompt}. Use github_search_code.
+
+# Write-capable tools are intentionally NOT registered. If a future MCP server
+# exposes them, the registry denies them by default.
+denied_tool_patterns:
+  - "*_create_*"
+  - "*_update_*"
+  - "*_delete_*"
+  - "*_merge_*"
+  - "*_push_*"
+  - "*_write_*"
+  - "*_approve_*"

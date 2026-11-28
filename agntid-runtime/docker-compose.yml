@@ -1,0 +1,90 @@
+# AgntID Runtime — Customer Compose File
+# Docker-backed MCP mode enabled for a trusted local development environment.
+#
+# WARNING: Mounting /var/run/docker.sock grants the runtime powerful control over
+# the host Docker daemon. Use only with trusted MCP servers and reviewed tools.
+
+services:
+  achr-runtime:
+    image: ${ACHR_RUNTIME_IMAGE:-ghcr.io/agntid-ai/achr-runtime:main}
+    restart: unless-stopped
+    group_add:
+      - "0"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    ports:
+      - "${RUNTIME_PORT:-8080}:8080"
+      - "${MCP_PORT:-8082}:8000"
+    volumes:
+      - runtime-config:/config
+      - runtime-data:/data
+      - runtime-logs:/logs
+      - runtime-mcp-cache:/cache/mcp
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - RUSE_ENV=production
+      - RUSE_LOG_LEVEL=${LOG_LEVEL:-info}
+      - RUSE_AGENID_ENDPOINT=${RUSE_AGENID_ENDPOINT:-https://runtime.${DOMAIN:-agntid.ai}:8443}
+      - RUSE_SERVER_PORT=8080
+      - RUSE_STORAGE_PATH=/data/ruse.db
+      - RUSE_MCP_ENABLED=true
+      - RUNTIME_CONTROL_CHANNEL_ENABLED=${RUNTIME_CONTROL_CHANNEL_ENABLED:-false}
+      - AGNTID_LEGACY_ML_RESEARCH=${AGNTID_LEGACY_ML_RESEARCH:-false}
+      - MCP_DOWNSTREAM_OAUTH_ENABLED=${MCP_DOWNSTREAM_OAUTH_ENABLED:-false}
+      - RUSE_MCP_TRANSPORT=http
+      - RUSE_MCP_PORT=8000
+      - RUSE_MCP_EXTERNAL_PORT=${MCP_PORT:-8082}
+      - RUSE_MCP_HOST=0.0.0.0
+      - RUSE_MCP_TUNNEL_ENDPOINT=http://127.0.0.1:8000/mcp
+      - RUSE_MCP_RUNTIME_UI_ENDPOINT=http://127.0.0.1:8080
+      - RUSE_MCP_SIMULATION_ENDPOINT=http://127.0.0.1:8000/mcp
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  achr-intent-parser:
+    profiles: ["legacy-ml"]
+    image: ${ACHR_INTENT_PARSER_IMAGE:-ghcr.io/agntid-ai/intent-parser-ml:main}
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    stop_grace_period: 600s
+    expose:
+      - "8000"
+    volumes:
+      - intent-parser-model:/app/model-cache
+    environment:
+      - HF_HOME=/app/model-cache
+      - NLI_MODEL_NAME=cross-encoder/nli-deberta-v3-base
+      - PORT=8000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 30s
+      retries: 5
+      start_period: 300s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: "0.5"
+        reservations:
+          memory: 512M
+          cpus: "0.25"
+
+volumes:
+  runtime-config:
+  runtime-data:
+  runtime-logs:
+  runtime-mcp-cache:
+  intent-parser-model:
