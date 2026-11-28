@@ -1,0 +1,81 @@
+agents:
+  - name: sre_orchestrator
+    display_name: SRE Orchestrator
+    module: agents.orchestrator
+    class: SREOrchestrator
+    responsibility: Parse incidents, plan investigations, coordinate specialists, produce the report.
+    tool_allowlist: []
+    tools_available: []
+    stopping_condition: Report generated and every finding has evidence or an explicit limitation.
+    prompt_file: prompts/orchestrator.md
+
+  - name: metrics_agent
+    display_name: Metrics Agent
+    module: agents.metrics_agent
+    class: MetricsInvestigationAgent
+    responsibility: Investigate Prometheus metrics through approved Grafana MCP tools.
+    tool_allowlist:
+      - grafana.query_prometheus
+      - grafana.list_datasources
+    tools_available: [grafana]
+    stopping_condition: All planned metric queries attempted or the relevant tools are unavailable.
+    prompt_file: prompts/metrics_agent.md
+
+  - name: logs_agent
+    display_name: Logs Agent
+    module: agents.logs_agent
+    class: LogsInvestigationAgent
+    responsibility: Investigate Loki application logs through approved Grafana MCP tools.
+    tool_allowlist:
+      - grafana.query_loki_logs
+      - grafana.list_datasources
+    tools_available: [grafana]
+    stopping_condition: All planned log queries attempted or the relevant tools are unavailable.
+    prompt_file: prompts/logs_agent.md
+
+  - name: tracing_agent
+    display_name: Tracing Agent
+    module: agents.tracing_agent
+    class: TracingInvestigationAgent
+    responsibility: Inspect Tempo distributed traces when an approved MCP tool exists.
+    tool_allowlist: []
+    tools_available: [tempo]
+    optional: true
+    stopping_condition: No Tempo tool is exposed, or all available trace queries were attempted.
+    prompt_file: prompts/tracing_agent.md
+
+  - name: github_agent
+    display_name: GitHub Agent
+    module: agents.github_agent
+    class: GitHubInvestigationAgent
+    responsibility: Inspect commits, PRs, issues and CI failures through approved read-only GitHub MCP tools.
+    tool_allowlist:
+      - github.search_repositories
+      - github.list_commits
+      - github.list_pull_requests
+      - github.list_issues
+      - github.list_workflow_runs
+      - github.search_code
+    tools_available: [github]
+    stopping_condition: Planned read-only repository checks attempted or GitHub unavailable.
+    prompt_file: prompts/github_agent.md
+
+  - name: incident_analyst
+    display_name: Incident Analyst
+    module: agents.incident_analyst
+    class: IncidentAnalysisAgent
+    responsibility: Correlate evidence, build a timeline and rank root-cause hypotheses.
+    tool_allowlist: []
+    tools_available: []
+    stopping_condition: Every hypothesis has supporting and counter evidence, or evidence is explicitly insufficient.
+    prompt_file: prompts/incident_analyst.md
+
+  - name: remediation_agent
+    display_name: Remediation Planner
+    module: agents.remediation_agent
+    class: RemediationPlanningAgent
+    responsibility: Recommend safe remediations; never execute infrastructure changes.
+    tool_allowlist: []
+    tools_available: []
+    stopping_condition: Recommendations include risks, validation, rollback and an explicit approval requirement.
+    prompt_file: prompts/remediation_agent.md
