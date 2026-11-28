@@ -1,0 +1,18 @@
+# Logging presets. configure_logging() reads root level and logger levels from
+# this file; secrets are still redacted by the RedactingFilter in code.
+version: 1
+disable_existing_loggers: false
+root:
+  level: INFO
+  handlers: [console]
+loggers:
+  sentinelops:
+    level: INFO
+  httpx:
+    level: WARNING
+  httpcore:
+    level: WARNING
+  mcp:
+    level: WARNING
+  anyio:
+    level: WARNING
